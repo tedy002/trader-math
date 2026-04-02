@@ -1,0 +1,1649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TRADER MATH</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --bg: #0a0a0a;
+  --surface: #111111;
+  --border: #222222;
+  --green: #00ff88;
+  --red: #ff4444;
+  --muted: #888888;
+  --text: #f0f0f0;
+  --close: #88ff44;
+  --off: #ffaa00;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  height: 100%;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 20px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+}
+
+#app {
+  width: 100%;
+  max-width: 720px;
+}
+
+/* Screens */
+.screen { display: none; }
+.screen.active { display: block; animation: fadeIn 0.15s ease-in; }
+
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes flash { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+.flash { animation: flash 0.3s ease-in-out; }
+
+/* Typography */
+h1 { font-size: 48px; font-weight: 700; letter-spacing: 4px; }
+h2 { font-size: 24px; font-weight: 600; letter-spacing: 2px; color: var(--muted); }
+h3 { font-size: 18px; font-weight: 500; margin-bottom: 12px; }
+
+/* Buttons */
+.btn {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  padding: 14px 24px;
+  min-height: 48px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: border-color 0.1s;
+  -webkit-appearance: none;
+  touch-action: manipulation;
+}
+.btn:hover, .btn:focus { border-color: var(--green); outline: none; }
+.btn:active { border-color: var(--green); background: #1a1a1a; }
+.btn-primary { border-color: var(--green); color: var(--green); }
+.btn-group { display: flex; gap: 12px; }
+.btn-group .btn { flex: 1; text-align: center; }
+
+/* Input */
+.input-field {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 32px;
+  padding: 12px 16px;
+  width: 100%;
+  border-radius: 2px;
+  text-align: center;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+  touch-action: manipulation;
+}
+.input-field:focus { border-color: var(--green); }
+
+/* Home screen */
+.home-header { text-align: center; margin-top: 80px; margin-bottom: 48px; }
+.home-header h1 { margin-bottom: 8px; }
+.home-stats { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 32px; }
+.home-actions { margin-bottom: 24px; }
+.home-link {
+  display: block;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  margin-top: 24px;
+  text-decoration: none;
+  border: none;
+  background: none;
+  font-family: 'JetBrains Mono', monospace;
+  padding: 12px;
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.home-link:hover { color: var(--green); }
+.home-link:active { color: var(--green); }
+
+/* Keyboard shortcuts hint — hidden on touch devices */
+.kbd-hint { text-align: center; margin-top: 12px; font-size: 11px; color: var(--muted); }
+
+/* Session top bar */
+.session-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 48px;
+}
+.session-bar .counter { color: var(--text); }
+.session-bar .timer { color: var(--text); font-variant-numeric: tabular-nums; }
+.session-bar .streak-display { color: var(--green); }
+
+/* Question area */
+.question-area { text-align: center; margin-bottom: 40px; min-height: 120px; display: flex; flex-direction: column; justify-content: center; }
+.question-text { font-size: 28px; font-weight: 500; line-height: 1.5; word-break: break-word; overflow-wrap: break-word; }
+.question-text strong { color: var(--text); font-weight: 700; }
+.category-label { font-size: 12px; color: var(--muted); letter-spacing: 2px; margin-bottom: 16px; }
+
+.answer-input-area { max-width: 320px; margin: 0 auto; }
+.input-hint { font-size: 12px; color: var(--muted); text-align: center; margin-top: 8px; }
+
+/* Feedback */
+.feedback { text-align: center; margin-top: 24px; }
+.feedback-rating { font-size: 32px; font-weight: 700; letter-spacing: 4px; }
+.feedback-details { font-size: 14px; color: var(--muted); margin-top: 12px; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
+.feedback-details span { white-space: nowrap; }
+
+/* Summary */
+.summary-header { text-align: center; margin: 40px 0 32px; }
+.summary-header h2 { color: var(--green); }
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.stat-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 16px;
+  border-radius: 2px;
+  text-align: center;
+}
+.stat-box .label { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-bottom: 4px; }
+.stat-box .value { font-size: 24px; font-weight: 600; }
+
+/* Breakdown table — scrollable wrapper for narrow screens */
+.table-scroll { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-bottom: 32px; }
+.breakdown-table {
+  width: 100%;
+  min-width: 400px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.breakdown-table th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 400;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.breakdown-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.summary-actions { display: flex; gap: 12px; justify-content: center; margin-top: 32px; }
+
+/* Dashboard */
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 32px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dash-section { margin-bottom: 32px; }
+.dash-section h3 { color: var(--muted); font-size: 12px; letter-spacing: 2px; margin-bottom: 16px; }
+
+.records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+canvas.trend-canvas {
+  width: 100%;
+  height: 120px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+/* Sparkline */
+.sparkline { display: inline-block; color: var(--muted); font-size: 12px; letter-spacing: 1px; }
+
+/* Progress bar */
+.progress-bar { width: 100%; height: 2px; background: var(--border); margin-bottom: 0; }
+.progress-bar-fill { height: 100%; background: var(--green); transition: width 0.3s ease; }
+
+/* Home mode selectors */
+.mode-row { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.mode-row label { font-size: 12px; color: var(--muted); letter-spacing: 1px; white-space: nowrap; }
+.mode-select {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 2px;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  flex: 1;
+  min-height: 40px;
+  touch-action: manipulation;
+}
+.mode-select:focus { border-color: var(--green); }
+
+/* Countdown timer (red when low) */
+.timer-pressure { color: var(--red) !important; }
+
+/* +/- toggle */
+.sign-toggle {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sign-toggle:active { border-color: var(--green); }
+.sign-toggle.negative { color: var(--red); border-color: var(--red); }
+
+.input-row { display: flex; gap: 8px; align-items: center; }
+.input-row .input-field { flex: 1; }
+
+/* Skip button */
+.skip-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  padding: 6px 12px;
+  border-radius: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  margin-top: 8px;
+}
+.skip-btn:hover, .skip-btn:active { border-color: var(--muted); color: var(--text); }
+
+/* Review list in summary */
+.review-section { margin-bottom: 24px; }
+.review-toggle {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  width: 100%;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.review-toggle:hover, .review-toggle:active { border-color: var(--green); color: var(--text); }
+.review-list { display: none; }
+.review-list.open { display: block; }
+.review-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.review-item .review-q { color: var(--text); margin-bottom: 4px; }
+.review-item .review-meta { color: var(--muted); font-size: 11px; }
+.review-item .review-meta strong { font-weight: 600; }
+
+/* ===================== */
+/* TABLET (601px–1024px) */
+/* ===================== */
+@media (max-width: 1024px) {
+  .home-header { margin-top: 60px; margin-bottom: 40px; }
+  canvas.trend-canvas { height: 140px; }
+}
+
+/* ==================== */
+/* PHONE (max 600px)    */
+/* ==================== */
+@media (max-width: 600px) {
+  h1 { font-size: 28px; letter-spacing: 2px; }
+  h2 { font-size: 18px; letter-spacing: 1px; }
+  .question-text { font-size: 20px; line-height: 1.6; }
+  .input-field { font-size: 28px; padding: 14px 12px; }
+  .stats-grid { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box { padding: 12px 8px; }
+  .stat-box .value { font-size: 20px; }
+  .stat-box .label { font-size: 10px; }
+  .records-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  body { padding: 12px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .session-bar { font-size: 12px; margin-bottom: 24px; }
+  .home-header { margin-top: 40px; margin-bottom: 32px; }
+  .question-area { margin-bottom: 24px; min-height: 80px; }
+  .answer-input-area { max-width: 100%; }
+  .feedback-rating { font-size: 28px; letter-spacing: 2px; }
+  .feedback-details { font-size: 12px; }
+  .summary-header { margin: 24px 0 20px; }
+  .summary-actions { flex-direction: column; }
+  .summary-actions .btn { width: 100%; }
+  .breakdown-table { font-size: 12px; min-width: 360px; }
+  .breakdown-table th { padding: 6px 8px; font-size: 10px; }
+  .breakdown-table td { padding: 6px 8px; }
+  .dashboard-header { flex-direction: column; align-items: flex-start; }
+  .dashboard-header > div { display: flex; gap: 8px; width: 100%; }
+  .dashboard-header > div .btn { flex: 1; }
+  .kbd-hint { display: none; }
+  .input-hint kbd { display: none; }
+  .input-hint { font-size: 11px; }
+  canvas.trend-canvas { height: 100px; }
+  .mode-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .mode-row label { font-size: 11px; }
+  .review-item { font-size: 12px; padding: 10px 12px; }
+}
+
+/* Very small phones (iPhone SE, 320px) */
+@media (max-width: 374px) {
+  h1 { font-size: 24px; }
+  h2 { font-size: 16px; }
+  .question-text { font-size: 18px; }
+  .input-field { font-size: 24px; }
+  .btn { font-size: 14px; padding: 12px 16px; }
+  .btn-group { gap: 8px; }
+  .stats-grid { grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .stat-box .value { font-size: 18px; }
+  .records-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen active">
+    <div class="home-header">
+      <h1>TRADER MATH</h1>
+      <h2>mental arithmetic training</h2>
+    </div>
+    <div class="home-stats" id="home-stats"></div>
+    <div class="home-actions">
+      <div class="mode-row">
+        <label>FOCUS</label>
+        <select class="mode-select" id="focus-select">
+          <option value="mixed">MIXED (ALL TYPES)</option>
+          <option value="pct_change">PCT CHANGE</option>
+          <option value="pnl">P&L CALC</option>
+          <option value="product_compare">PRODUCT CMP</option>
+          <option value="weighted_avg">WEIGHTED AVG</option>
+          <option value="order_of_magnitude">ORDER OF MAG</option>
+          <option value="quick_divide">QUICK DIVIDE</option>
+          <option value="spread_bps">SPREAD / BPS</option>
+        </select>
+      </div>
+      <div class="mode-row">
+        <label>TIMER</label>
+        <select class="mode-select" id="timer-select">
+          <option value="0">COUNT UP (NO LIMIT)</option>
+          <option value="15">15s COUNTDOWN</option>
+          <option value="10">10s COUNTDOWN</option>
+          <option value="8">8s COUNTDOWN</option>
+          <option value="5">5s PRESSURE</option>
+        </select>
+      </div>
+      <div class="btn-group" style="margin-top:8px">
+        <button class="btn" onclick="SessionManager.start(10)">10Q</button>
+        <button class="btn" onclick="SessionManager.start(20)">20Q</button>
+        <button class="btn" onclick="SessionManager.start(30)">30Q</button>
+      </div>
+    </div>
+    <button class="home-link" onclick="UI.showScreen('dashboard')">[ VIEW PROGRESS ]</button>
+    <div class="kbd-hint">
+      <kbd style="border:1px solid var(--border);padding:2px 6px;border-radius:2px">1</kbd>
+      <kbd style="border:1px solid var(--border);padding:2px 6px;border-radius:2px">2</kbd>
+      <kbd style="border:1px solid var(--border);padding:2px 6px;border-radius:2px">3</kbd>
+      to start &middot;
+      <kbd style="border:1px solid var(--border);padding:2px 6px;border-radius:2px">D</kbd> dashboard
+    </div>
+  </div>
+
+  <!-- SESSION SCREEN -->
+  <div id="screen-session" class="screen">
+    <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="session-bar">
+      <span class="counter" id="session-counter">1/20</span>
+      <span class="timer" id="session-timer">0.0s</span>
+      <span class="streak-display" id="session-streak"></span>
+      <button class="skip-btn" onclick="SessionManager.kill()" title="Kill session (Q)" style="margin-left:auto;margin-top:0">KILL</button>
+    </div>
+    <div class="question-area" id="question-area">
+      <div class="category-label" id="category-label"></div>
+      <div class="question-text" id="question-text"></div>
+    </div>
+    <div class="answer-input-area" id="input-area">
+      <div class="input-row">
+        <button class="sign-toggle" id="sign-toggle" onclick="SessionManager.toggleSign()" title="Toggle negative">+</button>
+        <input type="text" class="input-field" id="answer-input" inputmode="decimal" autocomplete="off" autofocus>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+        <div class="input-hint">press <kbd style="border:1px solid var(--border);padding:1px 4px;border-radius:2px">Enter</kbd> to submit</div>
+        <button class="skip-btn" onclick="SessionManager.skip()" title="Skip (Esc)">SKIP</button>
+      </div>
+    </div>
+    <div class="feedback" id="feedback" style="display:none">
+      <div class="feedback-rating" id="feedback-rating"></div>
+      <div class="feedback-details" id="feedback-details"></div>
+    </div>
+  </div>
+
+  <!-- SUMMARY SCREEN -->
+  <div id="screen-summary" class="screen">
+    <div class="summary-header">
+      <h1>SESSION COMPLETE</h1>
+      <h2 id="summary-score"></h2>
+    </div>
+    <div class="stats-grid" id="summary-stats"></div>
+    <h3 style="color:var(--muted);font-size:12px;letter-spacing:2px;margin-bottom:12px">BREAKDOWN BY TYPE</h3>
+    <div class="table-scroll">
+      <table class="breakdown-table" id="summary-breakdown">
+        <thead>
+          <tr><th>TYPE</th><th>QTY</th><th>ACC</th><th>AVG TIME</th><th>TREND</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="summary-records" style="margin-bottom:24px;font-size:13px;color:var(--muted)"></div>
+    <div class="review-section" id="review-section">
+      <button class="review-toggle" onclick="UI.toggleReview()">REVIEW ALL QUESTIONS</button>
+      <div class="review-list" id="review-list"></div>
+    </div>
+    <div id="summary-sparklines" style="margin-bottom:24px"></div>
+    <div class="summary-actions">
+      <button class="btn btn-primary" onclick="UI.showScreen('home')">NEW SESSION</button>
+      <button class="btn" onclick="UI.showScreen('dashboard')">DASHBOARD</button>
+    </div>
+  </div>
+
+  <!-- DASHBOARD SCREEN -->
+  <div id="screen-dashboard" class="screen">
+    <div class="dashboard-header">
+      <h3 style="margin:0;font-size:16px;letter-spacing:2px">PROGRESS</h3>
+      <div>
+        <button class="btn" onclick="StatsEngine.exportCSV()" style="font-size:12px;padding:6px 12px">EXPORT CSV</button>
+        <button class="btn" onclick="UI.showScreen('home')" style="font-size:12px;padding:6px 12px;margin-left:8px">BACK</button>
+      </div>
+    </div>
+    <div class="stats-grid" id="dash-overview"></div>
+    <div class="dash-section">
+      <h3>ACCURACY TREND (LAST 30 SESSIONS)</h3>
+      <canvas class="trend-canvas" id="trend-canvas"></canvas>
+    </div>
+    <div class="dash-section">
+      <h3>PER-CATEGORY STATS</h3>
+      <div class="table-scroll">
+        <table class="breakdown-table" id="dash-categories">
+          <thead>
+            <tr><th>TYPE</th><th>ALL-TIME ACC</th><th>AVG TIME</th><th>DIFFICULTY</th><th>TREND</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dash-section">
+      <h3>PERSONAL BESTS</h3>
+      <div class="records-grid" id="dash-records"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA & CONSTANTS
+// ============================================================
+const TYPES = ['pct_change', 'pnl', 'product_compare', 'weighted_avg', 'order_of_magnitude', 'quick_divide', 'spread_bps'];
+const TYPE_LABELS = {
+  pct_change: 'PCT CHANGE',
+  pnl: 'P&L CALC',
+  product_compare: 'PRODUCT CMP',
+  weighted_avg: 'WEIGHTED AVG',
+  order_of_magnitude: 'ORDER OF MAG',
+  quick_divide: 'QUICK DIVIDE',
+  spread_bps: 'SPREAD / BPS'
+};
+const TOLERANCE = {
+  pct_change: 0.025,
+  pnl: 0.02,
+  weighted_avg: 0.02,
+  product_compare: 0.02,
+  order_of_magnitude: 0.05,
+  quick_divide: 0.02,
+  spread_bps: 0.03
+};
+
+const STORAGE_KEY = 'trader_math_data';
+
+// ============================================================
+// UTILITY
+// ============================================================
+function rand(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function randFloat(min, max, dp = 2) {
+  return parseFloat((Math.random() * (max - min) + min).toFixed(dp));
+}
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function roundDp(n, dp = 2) {
+  return parseFloat(n.toFixed(dp));
+}
+
+// ============================================================
+// QUESTION GENERATOR
+// ============================================================
+const QuestionGenerator = {
+  difficulty: { pct_change: 'MID', pnl: 'MID', product_compare: 'MID', weighted_avg: 'MID', order_of_magnitude: 'MID', quick_divide: 'MID', spread_bps: 'MID' },
+
+  loadDifficulty() {
+    const data = StatsEngine.load();
+    if (!data.sessions || data.sessions.length === 0) return;
+    for (const type of TYPES) {
+      const recent = [];
+      for (let i = data.sessions.length - 1; i >= 0 && recent.length < 10; i--) {
+        const qs = data.sessions[i].questions.filter(q => q.type === type);
+        recent.push(...qs);
+      }
+      const last10 = recent.slice(0, 10);
+      if (last10.length < 3) continue;
+      const acc = last10.filter(q => q.rating === 'EXACT' || q.rating === 'CLOSE').length / last10.length;
+      const avgTime = last10.reduce((s, q) => s + q.timeTaken, 0) / last10.length;
+      if (acc > 0.8 && avgTime < 8) {
+        this.difficulty[type] = 'HARD';
+      } else if (acc < 0.5) {
+        this.difficulty[type] = 'EASY';
+      } else {
+        this.difficulty[type] = 'MID';
+      }
+    }
+  },
+
+  generate(type) {
+    const diff = this.difficulty[type];
+    switch (type) {
+      case 'pct_change': return this.genPctChange(diff);
+      case 'pnl': return this.genPnL(diff);
+      case 'product_compare': return this.genProductCompare(diff);
+      case 'weighted_avg': return this.genWeightedAvg(diff);
+      case 'order_of_magnitude': return this.genOrderOfMagnitude(diff);
+      case 'quick_divide': return this.genQuickDivide(diff);
+      case 'spread_bps': return this.genSpreadBps(diff);
+    }
+  },
+
+  genPctChange(diff) {
+    // Sub-variants: forward % change (classic) or reverse % (what was the original price?)
+    if (diff === 'HARD' && Math.random() < 0.35) {
+      // Reverse: "Price is X after a Y% gain. What was the original price?"
+      const pctMove = pick([5, 8, 10, 12, 15, 20]);
+      const sign = Math.random() < 0.4 ? -1 : 1;
+      const original = rand(30, 400);
+      const current = roundDp(original * (1 + (sign * pctMove) / 100));
+      const correctAnswer = roundDp(current / (1 + (sign * pctMove) / 100));
+      const moveWord = sign > 0 ? 'gain' : 'drop';
+      return {
+        type: 'pct_change',
+        text: `Price is <strong>${current}</strong> after a <strong>${pctMove}%</strong> ${moveWord}. What was the original price?`,
+        correctAnswer,
+        tolerance: TOLERANCE.pct_change,
+        isComparison: false,
+        difficulty: diff
+      };
+    }
+    // Classic: forward % change
+    const easySet = [5, 10, 15, 20, 25];
+    const hardSet = [3, 4, 6, 7, 8, 9, 12, 18];
+    const midSet = [3, 5, 7, 10, 12, 15, 20];
+    const changeSet = diff === 'EASY' ? easySet : diff === 'HARD' ? hardSet : midSet;
+    const base = rand(20, 500);
+    let pctChange = pick(changeSet);
+    if (Math.random() < 0.4) pctChange = -pctChange;
+    const end = roundDp(base * (1 + pctChange / 100));
+    const correctAnswer = roundDp(((end - base) / base) * 100);
+    return {
+      type: 'pct_change',
+      text: `Price moves from <strong>${base}</strong> to <strong>${end}</strong>. What is the % change?`,
+      correctAnswer,
+      tolerance: TOLERANCE.pct_change,
+      isComparison: false,
+      difficulty: diff
+    };
+  },
+
+  genPnL(diff) {
+    const sharesSet = diff === 'EASY' ? [100, 200, 500] : [50, 100, 150, 200, 250, 500];
+    const shares = pick(sharesSet);
+    const buyPrice = diff === 'EASY' ? roundDp(rand(10, 50) + Math.random(), 2) : randFloat(10, 200);
+    const moveSet = diff === 'EASY' ? [5, 10] : diff === 'HARD' ? [1, 2, 3, 5, 7, 10] : [2, 3, 5, 7, 10];
+    let move = pick(moveSet);
+    if (Math.random() < 0.4) move = -move;
+    const sellPrice = roundDp(buyPrice * (1 + move / 100));
+
+    // Short position variant (MID/HARD only, ~30% chance)
+    if (diff !== 'EASY' && Math.random() < 0.3) {
+      // Short: sold at buyPrice, cover at sellPrice. P&L = (entry - exit) * shares
+      const correctAnswer = roundDp((buyPrice - sellPrice) * shares);
+      return {
+        type: 'pnl',
+        text: `Short <strong>${shares}</strong> shares. Sold at <strong>${buyPrice.toFixed(2)}</strong>, now at <strong>${sellPrice.toFixed(2)}</strong>. P&L in $?`,
+        correctAnswer,
+        tolerance: TOLERANCE.pnl,
+        isComparison: false,
+        difficulty: diff
+      };
+    }
+
+    const correctAnswer = roundDp((sellPrice - buyPrice) * shares);
+    return {
+      type: 'pnl',
+      text: `Long <strong>${shares}</strong> shares. Bought at <strong>${buyPrice.toFixed(2)}</strong>, now at <strong>${sellPrice.toFixed(2)}</strong>. P&L in $?`,
+      correctAnswer,
+      tolerance: TOLERANCE.pnl,
+      isComparison: false,
+      difficulty: diff
+    };
+  },
+
+  genProductCompare(diff) {
+    // 50% chance: comparison, 50% chance: exact product
+    if (Math.random() < 0.5) {
+      // Comparison: (n*m) vs ((n+a)*(m-b))
+      const n = rand(10, 30);
+      const m = rand(10, 30);
+      const a = diff === 'EASY' ? rand(2, 4) : rand(1, 3);
+      const b = diff === 'EASY' ? rand(2, 4) : rand(1, 3);
+      const prodA = n * m;
+      const prodB = (n + a) * (m - b);
+      const correctAnswer = prodA > prodB ? 1 : prodA < prodB ? 2 : 1;
+      return {
+        type: 'product_compare',
+        text: `Which is larger?<br><strong>${n} x ${m}</strong> &nbsp;or&nbsp; <strong>${n + a} x ${m - b}</strong><br><br>Type 1 or 2`,
+        correctAnswer,
+        tolerance: 0,
+        isComparison: true,
+        difficulty: diff
+      };
+    } else {
+      // Exact product
+      const rangeMin = diff === 'EASY' ? 10 : 12;
+      const rangeMax = diff === 'EASY' ? 20 : 25;
+      const a = rand(rangeMin, rangeMax);
+      const b = rand(rangeMin, rangeMax);
+      return {
+        type: 'product_compare',
+        text: `What is <strong>${a} x ${b}</strong>?`,
+        correctAnswer: a * b,
+        tolerance: TOLERANCE.product_compare,
+        isComparison: false,
+        difficulty: diff
+      };
+    }
+  },
+
+  genWeightedAvg(diff) {
+    // 3-tranche variant on HARD (~40% chance)
+    if (diff === 'HARD' && Math.random() < 0.4) {
+      const qtySet = [100, 200, 300, 500];
+      const qty1 = pick(qtySet), qty2 = pick(qtySet), qty3 = pick(qtySet);
+      const price1 = randFloat(20, 150), price2 = randFloat(20, 150), price3 = randFloat(20, 150);
+      const correctAnswer = roundDp((qty1*price1 + qty2*price2 + qty3*price3) / (qty1+qty2+qty3));
+      return {
+        type: 'weighted_avg',
+        text: `Bought <strong>${qty1}</strong> at <strong>${price1.toFixed(2)}</strong>, <strong>${qty2}</strong> at <strong>${price2.toFixed(2)}</strong>, <strong>${qty3}</strong> at <strong>${price3.toFixed(2)}</strong>. Average cost?`,
+        correctAnswer,
+        tolerance: TOLERANCE.weighted_avg,
+        isComparison: false,
+        difficulty: diff
+      };
+    }
+    // Standard 2-tranche
+    const qtySet = diff === 'EASY' ? [100, 200, 500] : [100, 200, 300, 500];
+    const qty1 = pick(qtySet);
+    const qty2 = pick(qtySet);
+    const price1 = diff === 'EASY' ? roundDp(rand(20, 100) + Math.random()) : randFloat(20, 150);
+    const price2 = diff === 'EASY' ? roundDp(rand(20, 100) + Math.random()) : randFloat(20, 150);
+    const correctAnswer = roundDp((qty1 * price1 + qty2 * price2) / (qty1 + qty2));
+    return {
+      type: 'weighted_avg',
+      text: `Bought <strong>${qty1}</strong> shares at <strong>${price1.toFixed(2)}</strong> and <strong>${qty2}</strong> shares at <strong>${price2.toFixed(2)}</strong>. Average cost basis?`,
+      correctAnswer,
+      tolerance: TOLERANCE.weighted_avg,
+      isComparison: false,
+      difficulty: diff
+    };
+  },
+
+  genOrderOfMagnitude(diff) {
+    const variant = pick(['position_size', 'market_cap', 'portfolio_weight']);
+    switch (variant) {
+      case 'position_size': {
+        const portSet = diff === 'EASY' ? [100000, 200000] : [50000, 75000, 100000, 150000, 200000];
+        const pctSet = diff === 'EASY' ? [5, 10] : [1, 2, 3, 5, 7, 10];
+        const portfolio = pick(portSet);
+        const pct = pick(pctSet);
+        const correctAnswer = roundDp(portfolio * pct / 100);
+        return {
+          type: 'order_of_magnitude',
+          text: `Portfolio is <strong>$${portfolio.toLocaleString()}</strong>. Target position is <strong>${pct}%</strong> of portfolio. Position size in $?`,
+          correctAnswer,
+          tolerance: TOLERANCE.order_of_magnitude,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'market_cap': {
+        const shares = rand(50, 500);
+        const price = diff === 'EASY' ? rand(10, 100) : rand(10, 200);
+        const correctAnswer = roundDp((shares * price) / 1000, 2);
+        return {
+          type: 'order_of_magnitude',
+          text: `Company has <strong>${shares}M</strong> shares outstanding at <strong>$${price}</strong> per share. Market cap in $B?`,
+          correctAnswer,
+          tolerance: TOLERANCE.order_of_magnitude,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'portfolio_weight': {
+        const pos = rand(1, 20) * 1000;
+        const port = pick([50000, 75000, 100000, 150000, 200000]);
+        const correctAnswer = roundDp((pos / port) * 100);
+        return {
+          type: 'order_of_magnitude',
+          text: `Position is worth <strong>$${pos.toLocaleString()}</strong>. Total portfolio is <strong>$${port.toLocaleString()}</strong>. What % is this position?`,
+          correctAnswer,
+          tolerance: TOLERANCE.order_of_magnitude,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+    }
+  },
+
+  // ---- QUICK DIVIDE ----
+  // Fast division, fractions, decimal conversion — traders need instant division
+  genQuickDivide(diff) {
+    const variant = pick(diff === 'EASY' ? ['clean_divide', 'fraction_decimal'] : ['clean_divide', 'fraction_decimal', 'messy_divide', 'remainder_estimate']);
+    switch (variant) {
+      case 'clean_divide': {
+        // Dividend is a multiple of divisor so the answer is a clean integer
+        const divisor = diff === 'EASY' ? pick([2, 4, 5, 8, 10]) : pick([3, 6, 7, 8, 9, 12, 15, 16]);
+        const quotient = diff === 'EASY' ? rand(10, 50) : rand(10, 200);
+        const dividend = divisor * quotient;
+        return {
+          type: 'quick_divide',
+          text: `What is <strong>${dividend.toLocaleString()} / ${divisor}</strong>?`,
+          correctAnswer: quotient,
+          tolerance: TOLERANCE.quick_divide,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'fraction_decimal': {
+        // Convert a fraction to decimal — key trader skill (bond pricing etc)
+        const pairs = diff === 'EASY'
+          ? [[1,2],[1,4],[3,4],[1,5],[2,5],[1,10]]
+          : [[1,3],[2,3],[1,6],[5,6],[1,7],[1,8],[3,8],[5,8],[7,8],[1,9],[1,12],[5,12],[7,16],[3,16]];
+        const [num, den] = pick(pairs);
+        const correctAnswer = roundDp(num / den, 4);
+        return {
+          type: 'quick_divide',
+          text: `What is <strong>${num}/${den}</strong> as a decimal?`,
+          correctAnswer,
+          tolerance: TOLERANCE.quick_divide,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'messy_divide': {
+        // Non-clean division — estimate the result
+        const dividend = rand(100, 2000);
+        const divisor = pick([3, 7, 9, 11, 13, 17]);
+        const correctAnswer = roundDp(dividend / divisor);
+        return {
+          type: 'quick_divide',
+          text: `What is <strong>${dividend.toLocaleString()} / ${divisor}</strong>?`,
+          correctAnswer,
+          tolerance: TOLERANCE.quick_divide,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'remainder_estimate': {
+        // "How many times does X fit into Y?"
+        const divisor = pick([7, 8, 9, 11, 12, 13, 15]);
+        const quotient = rand(5, 40);
+        const remainder = rand(1, divisor - 1);
+        const dividend = divisor * quotient + remainder;
+        const correctAnswer = roundDp(dividend / divisor);
+        return {
+          type: 'quick_divide',
+          text: `What is <strong>${dividend.toLocaleString()} / ${divisor}</strong>?`,
+          correctAnswer,
+          tolerance: TOLERANCE.quick_divide,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+    }
+  },
+
+  // ---- SPREAD / BPS ----
+  // Bid-ask spreads, basis point calculations — core market microstructure math
+  genSpreadBps(diff) {
+    const variant = pick(diff === 'EASY' ? ['bps_dollar', 'spread_cents'] : ['bps_dollar', 'spread_cents', 'spread_bps', 'bps_to_pct']);
+    switch (variant) {
+      case 'bps_dollar': {
+        // "What is X bps on $Y?"  (1 bp = 0.01%)
+        const bps = diff === 'EASY' ? pick([10, 25, 50, 100]) : pick([5, 8, 12, 15, 25, 30, 35, 50, 75]);
+        const notional = pick(diff === 'EASY' ? [100000, 500000, 1000000] : [50000, 75000, 100000, 250000, 500000, 750000, 1000000]);
+        const correctAnswer = roundDp(notional * bps / 10000);
+        return {
+          type: 'spread_bps',
+          text: `What is <strong>${bps} bps</strong> on <strong>$${notional.toLocaleString()}</strong>?`,
+          correctAnswer,
+          tolerance: TOLERANCE.spread_bps,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'spread_cents': {
+        // "Bid $X, Ask $Y. Spread in cents?"
+        const bid = randFloat(20, 300);
+        const spreadCents = diff === 'EASY' ? pick([1, 2, 5, 10, 25]) : pick([1, 2, 3, 5, 7, 10, 15, 25, 50]);
+        const ask = roundDp(bid + spreadCents / 100);
+        const correctAnswer = spreadCents;
+        return {
+          type: 'spread_bps',
+          text: `Bid <strong>$${bid.toFixed(2)}</strong>, Ask <strong>$${ask.toFixed(2)}</strong>. Spread in cents?`,
+          correctAnswer,
+          tolerance: TOLERANCE.spread_bps,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'spread_bps': {
+        // "Bid $X, Ask $Y. Spread in bps?"
+        const mid = randFloat(30, 250);
+        const spreadPct = pick([0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.5]);
+        const halfSpread = roundDp(mid * spreadPct / 200, 2);
+        const bid = roundDp(mid - halfSpread);
+        const ask = roundDp(mid + halfSpread);
+        const correctAnswer = roundDp(((ask - bid) / mid) * 10000);
+        return {
+          type: 'spread_bps',
+          text: `Bid <strong>$${bid.toFixed(2)}</strong>, Ask <strong>$${ask.toFixed(2)}</strong>. Spread in bps? (use midpoint)`,
+          correctAnswer,
+          tolerance: TOLERANCE.spread_bps,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+      case 'bps_to_pct': {
+        // "Convert X bps to %"
+        const bps = pick([1, 5, 10, 15, 25, 30, 50, 75, 100, 125, 150, 200, 250, 350, 500]);
+        const correctAnswer = roundDp(bps / 100);
+        return {
+          type: 'spread_bps',
+          text: `Convert <strong>${bps} bps</strong> to percent.`,
+          correctAnswer,
+          tolerance: TOLERANCE.spread_bps,
+          isComparison: false,
+          difficulty: diff
+        };
+      }
+    }
+  }
+};
+
+// ============================================================
+// SESSION MANAGER
+// ============================================================
+const SessionManager = {
+  totalQuestions: 0,
+  currentIndex: 0,
+  questions: [],
+  currentQuestion: null,
+  timerStart: 0,
+  timerInterval: null,
+  streak: 0,
+  lastType: null,
+  feedbackTimeout: null,
+  focusType: 'mixed',
+  countdownLimit: 0,
+  isNegative: false,
+
+  start(count) {
+    this.totalQuestions = count;
+    this.currentIndex = 0;
+    this.questions = [];
+    this.streak = 0;
+    this.lastType = null;
+    this.isNegative = false;
+    this.focusType = document.getElementById('focus-select').value;
+    this.countdownLimit = parseInt(document.getElementById('timer-select').value) || 0;
+    QuestionGenerator.loadDifficulty();
+    UI.showScreen('session');
+    this.nextQuestion();
+  },
+
+  nextQuestion() {
+    if (this.currentIndex >= this.totalQuestions) {
+      this.endSession();
+      return;
+    }
+
+    // Pick type
+    let type;
+    if (this.focusType !== 'mixed') {
+      type = this.focusType;
+    } else {
+      do {
+        type = pick(TYPES);
+      } while (type === this.lastType && TYPES.length > 1);
+    }
+    this.lastType = type;
+
+    this.currentQuestion = QuestionGenerator.generate(type);
+    this.currentIndex++;
+    this.timerStart = performance.now();
+    this.isNegative = false;
+
+    // Update UI
+    const pct = ((this.currentIndex - 1) / this.totalQuestions) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('session-counter').textContent = `${this.currentIndex}/${this.totalQuestions}`;
+    document.getElementById('session-streak').textContent = this.streak > 0 ? `${this.streak} streak` : '';
+    document.getElementById('category-label').textContent = TYPE_LABELS[type];
+    document.getElementById('question-text').innerHTML = this.currentQuestion.text;
+    document.getElementById('feedback').style.display = 'none';
+    document.getElementById('input-area').style.display = 'block';
+
+    const signBtn = document.getElementById('sign-toggle');
+    signBtn.textContent = '+';
+    signBtn.classList.remove('negative');
+    signBtn.style.display = this.currentQuestion.isComparison ? 'none' : 'flex';
+
+    const timerEl = document.getElementById('session-timer');
+    timerEl.classList.remove('timer-pressure');
+
+    const input = document.getElementById('answer-input');
+    input.value = '';
+    input.disabled = false;
+    input.focus();
+
+    // Start timer
+    clearInterval(this.timerInterval);
+    this.timerInterval = setInterval(() => {
+      const elapsed = (performance.now() - this.timerStart) / 1000;
+      if (this.countdownLimit > 0) {
+        const remaining = Math.max(0, this.countdownLimit - elapsed);
+        timerEl.textContent = remaining.toFixed(1) + 's';
+        if (remaining <= 3) timerEl.classList.add('timer-pressure');
+        if (remaining <= 0) {
+          // Time's up — auto-submit what they have, or skip
+          const raw = input.value.trim();
+          if (raw !== '' && !isNaN(parseFloat(raw))) {
+            this.submit();
+          } else {
+            this.skip();
+          }
+        }
+      } else {
+        timerEl.textContent = elapsed.toFixed(1) + 's';
+      }
+    }, 100);
+  },
+
+  toggleSign() {
+    this.isNegative = !this.isNegative;
+    const btn = document.getElementById('sign-toggle');
+    btn.textContent = this.isNegative ? '−' : '+';
+    btn.classList.toggle('negative', this.isNegative);
+    document.getElementById('answer-input').focus();
+  },
+
+  skip() {
+    clearInterval(this.timerInterval);
+    const timeTaken = roundDp((performance.now() - this.timerStart) / 1000, 1);
+    const q = this.currentQuestion;
+
+    this.streak = 0;
+    this.questions.push({
+      type: q.type,
+      question: q.text.replace(/<[^>]*>/g, ''),
+      correctAnswer: q.correctAnswer,
+      userAnswer: null,
+      timeTaken,
+      rating: 'MISS',
+      difficulty: q.difficulty,
+      skipped: true
+    });
+
+    this.showFeedback(null, q.correctAnswer, 'MISS', timeTaken, q.isComparison);
+    if (this.feedbackTimeout) clearTimeout(this.feedbackTimeout);
+    this.feedbackTimeout = setTimeout(() => this.nextQuestion(), 1500);
+  },
+
+  kill() {
+    clearInterval(this.timerInterval);
+    if (this.feedbackTimeout) clearTimeout(this.feedbackTimeout);
+    UI.showScreen('home');
+  },
+
+  submit() {
+    const input = document.getElementById('answer-input');
+    const raw = input.value.trim();
+    if (raw === '') return;
+
+    let userAnswer = parseFloat(raw);
+    if (isNaN(userAnswer)) {
+      input.value = '';
+      input.placeholder = 'INVALID INPUT';
+      input.classList.add('flash');
+      setTimeout(() => { input.classList.remove('flash'); input.placeholder = ''; }, 600);
+      return;
+    }
+
+    // Apply sign toggle
+    if (this.isNegative && userAnswer > 0) userAnswer = -userAnswer;
+
+    clearInterval(this.timerInterval);
+    const timeTaken = roundDp((performance.now() - this.timerStart) / 1000, 1);
+    const q = this.currentQuestion;
+
+    // Rate answer
+    let rating;
+    if (q.isComparison) {
+      rating = userAnswer === q.correctAnswer ? 'EXACT' : 'MISS';
+    } else {
+      const absCorrect = Math.abs(q.correctAnswer);
+      const diff = Math.abs(userAnswer - q.correctAnswer);
+      const pctDiff = absCorrect > 0 ? diff / absCorrect : (diff === 0 ? 0 : 1);
+      if (pctDiff <= 0.005 || userAnswer === q.correctAnswer) {
+        rating = 'EXACT';
+      } else if (pctDiff <= q.tolerance) {
+        rating = 'CLOSE';
+      } else if (pctDiff <= q.tolerance * 2) {
+        rating = 'OFF';
+      } else {
+        rating = 'MISS';
+      }
+    }
+
+    if (rating === 'EXACT' || rating === 'CLOSE') {
+      this.streak++;
+    } else {
+      this.streak = 0;
+    }
+
+    this.questions.push({
+      type: q.type,
+      question: q.text.replace(/<[^>]*>/g, ''),
+      correctAnswer: q.correctAnswer,
+      userAnswer,
+      timeTaken,
+      rating,
+      difficulty: q.difficulty
+    });
+
+    this.showFeedback(userAnswer, q.correctAnswer, rating, timeTaken, q.isComparison);
+    if (this.feedbackTimeout) clearTimeout(this.feedbackTimeout);
+    this.feedbackTimeout = setTimeout(() => this.nextQuestion(), 1500);
+  },
+
+  showFeedback(userAnswer, correctAnswer, rating, timeTaken, isComparison) {
+    document.getElementById('input-area').style.display = 'none';
+    const fb = document.getElementById('feedback');
+    fb.style.display = 'block';
+
+    const colors = { EXACT: 'var(--green)', CLOSE: 'var(--close)', OFF: 'var(--off)', MISS: 'var(--red)' };
+    document.getElementById('feedback-rating').textContent = rating;
+    document.getElementById('feedback-rating').style.color = colors[rating];
+
+    const correctStr = isComparison ? (correctAnswer === 1 ? 'First' : 'Second') : correctAnswer.toFixed(2);
+    let yourStr;
+    if (userAnswer === null) {
+      yourStr = 'SKIPPED';
+    } else if (isComparison) {
+      yourStr = userAnswer === 1 ? 'First' : userAnswer === 2 ? 'Second' : userAnswer;
+    } else {
+      yourStr = userAnswer.toFixed(2);
+    }
+    document.getElementById('feedback-details').innerHTML =
+      `<span>Your answer: <strong>${yourStr}</strong></span>` +
+      `<span>Correct: <strong style="color:var(--green)">${correctStr}</strong></span>` +
+      `<span>${timeTaken}s</span>`;
+  },
+
+  endSession() {
+    clearInterval(this.timerInterval);
+    if (this.feedbackTimeout) clearTimeout(this.feedbackTimeout);
+    document.getElementById('progress-fill').style.width = '100%';
+
+    const correct = this.questions.filter(q => q.rating === 'EXACT' || q.rating === 'CLOSE').length;
+    const accuracy = correct / this.questions.length;
+    const avgTime = roundDp(this.questions.reduce((s, q) => s + q.timeTaken, 0) / this.questions.length, 1);
+
+    const byType = {};
+    for (const q of this.questions) {
+      if (!byType[q.type]) byType[q.type] = { questions: [], correct: 0, totalTime: 0 };
+      byType[q.type].questions.push(q);
+      byType[q.type].totalTime += q.timeTaken;
+      if (q.rating === 'EXACT' || q.rating === 'CLOSE') byType[q.type].correct++;
+    }
+    const summaryByType = {};
+    for (const [type, data] of Object.entries(byType)) {
+      summaryByType[type] = {
+        accuracy: roundDp(data.correct / data.questions.length, 2),
+        avgTime: roundDp(data.totalTime / data.questions.length, 1)
+      };
+    }
+
+    const session = {
+      date: new Date().toISOString().slice(0, 10),
+      timestamp: Date.now(),
+      totalQuestions: this.totalQuestions,
+      questions: this.questions,
+      summary: { accuracy: roundDp(accuracy, 2), avgTime, byType: summaryByType }
+    };
+
+    StatsEngine.saveSession(session);
+    UI.showSummary(session);
+  }
+};
+
+// ============================================================
+// STATS ENGINE
+// ============================================================
+const StatsEngine = {
+  load() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { sessions: [] };
+    } catch { return { sessions: [] }; }
+  },
+
+  save(data) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      alert('Storage full — could not save session data. Export CSV to back up your progress, then clear old data.');
+    }
+  },
+
+  saveSession(session) {
+    const data = this.load();
+    data.sessions.push(session);
+    this.save(data);
+  },
+
+  getStreak() {
+    const data = this.load();
+    if (data.sessions.length === 0) return 0;
+    let streak = 0;
+    const today = new Date();
+    for (let i = 0; i <= 60; i++) {
+      const d = new Date(today);
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().slice(0, 10);
+      if (data.sessions.some(s => s.date === dateStr)) {
+        streak++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+    return streak;
+  },
+
+  getSessionsThisWeek() {
+    const data = this.load();
+    const now = new Date();
+    const weekAgo = new Date(now);
+    weekAgo.setDate(weekAgo.getDate() - 7);
+    return data.sessions.filter(s => s.timestamp > weekAgo.getTime()).length;
+  },
+
+  getPersonalBests() {
+    const data = this.load();
+    const bests = {};
+    for (const type of TYPES) {
+      let fastestCorrect = Infinity;
+      let longestStreak = 0;
+      let currentStreak = 0;
+      for (const session of data.sessions) {
+        for (const q of session.questions) {
+          if (q.type === type && (q.rating === 'EXACT' || q.rating === 'CLOSE')) {
+            fastestCorrect = Math.min(fastestCorrect, q.timeTaken);
+            currentStreak++;
+            longestStreak = Math.max(longestStreak, currentStreak);
+          } else if (q.type === type) {
+            currentStreak = 0;
+          }
+        }
+      }
+      bests[type] = {
+        fastestCorrect: fastestCorrect === Infinity ? null : fastestCorrect,
+        longestStreak
+      };
+    }
+    return bests;
+  },
+
+  getPreviousSessionByType(type) {
+    const data = this.load();
+    // Find second-to-last session that has this type
+    for (let i = data.sessions.length - 2; i >= 0; i--) {
+      const bt = data.sessions[i].summary.byType;
+      if (bt[type]) return bt[type];
+    }
+    return null;
+  },
+
+  getRecentAccuracies(count = 30) {
+    const data = this.load();
+    return data.sessions.slice(-count).map(s => s.summary.accuracy);
+  },
+
+  getRecentAccuraciesByType(type, count = 7) {
+    const data = this.load();
+    const accs = [];
+    for (let i = data.sessions.length - 1; i >= 0 && accs.length < count; i--) {
+      const bt = data.sessions[i].summary.byType;
+      if (bt[type]) accs.unshift(bt[type].accuracy);
+    }
+    return accs;
+  },
+
+  getAllTimeByType() {
+    const data = this.load();
+    const stats = {};
+    for (const type of TYPES) {
+      let total = 0, correct = 0, totalTime = 0;
+      for (const session of data.sessions) {
+        for (const q of session.questions) {
+          if (q.type === type) {
+            total++;
+            totalTime += q.timeTaken;
+            if (q.rating === 'EXACT' || q.rating === 'CLOSE') correct++;
+          }
+        }
+      }
+      stats[type] = {
+        total,
+        accuracy: total > 0 ? roundDp(correct / total, 2) : 0,
+        avgTime: total > 0 ? roundDp(totalTime / total, 1) : 0
+      };
+    }
+    return stats;
+  },
+
+  exportCSV() {
+    const data = this.load();
+    let csv = 'date,type,question,correct_answer,user_answer,time_taken,rating,difficulty\n';
+    for (const session of data.sessions) {
+      for (const q of session.questions) {
+        const escaped = q.question.replace(/"/g, '""');
+        csv += `${session.date},${q.type},"${escaped}",${q.correctAnswer},${q.userAnswer},${q.timeTaken},${q.rating},${q.difficulty}\n`;
+      }
+    }
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `trader_math_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+};
+
+// ============================================================
+// UI
+// ============================================================
+const UI = {
+  showScreen(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(`screen-${name}`).classList.add('active');
+
+    if (name === 'home') this.updateHome();
+    if (name === 'dashboard') this.updateDashboard();
+  },
+
+  updateHome() {
+    const streak = StatsEngine.getStreak();
+    const weekly = StatsEngine.getSessionsThisWeek();
+    const data = StatsEngine.load();
+    const total = data.sessions.length;
+    document.getElementById('home-stats').innerHTML =
+      `${streak} day streak &middot; ${weekly} sessions this week &middot; ${total} total`;
+  },
+
+  showSummary(session) {
+    this.showScreen('summary');
+    const s = session.summary;
+    const correct = session.questions.filter(q => q.rating === 'EXACT' || q.rating === 'CLOSE').length;
+    document.getElementById('summary-score').textContent =
+      `${correct} / ${session.totalQuestions} within tolerance`;
+
+    // Stats grid
+    const fastest = Math.min(...session.questions.map(q => q.timeTaken));
+    const exactCount = session.questions.filter(q => q.rating === 'EXACT').length;
+    document.getElementById('summary-stats').innerHTML = `
+      <div class="stat-box"><div class="label">ACCURACY</div><div class="value" style="color:${s.accuracy >= 0.7 ? 'var(--green)' : 'var(--red)'}">${(s.accuracy * 100).toFixed(0)}%</div></div>
+      <div class="stat-box"><div class="label">AVG TIME</div><div class="value">${s.avgTime}s</div></div>
+      <div class="stat-box"><div class="label">EXACT</div><div class="value" style="color:var(--green)">${exactCount}</div></div>
+    `;
+
+    // Breakdown table
+    const tbody = document.querySelector('#summary-breakdown tbody');
+    tbody.innerHTML = '';
+    for (const type of TYPES) {
+      const bt = s.byType[type];
+      if (!bt) continue;
+      const prev = StatsEngine.getPreviousSessionByType(type);
+      let trendArrow = '';
+      if (prev) {
+        const diff = bt.accuracy - prev.accuracy;
+        trendArrow = diff > 0.05 ? '<span style="color:var(--green)">&#8593;</span>' :
+                     diff < -0.05 ? '<span style="color:var(--red)">&#8595;</span>' :
+                     '<span style="color:var(--muted)">&#8594;</span>';
+      }
+      const typeQs = session.questions.filter(q => q.type === type);
+      tbody.innerHTML += `<tr>
+        <td>${TYPE_LABELS[type]}</td>
+        <td>${typeQs.length}</td>
+        <td style="color:${bt.accuracy >= 0.7 ? 'var(--green)' : 'var(--red)'}">${(bt.accuracy * 100).toFixed(0)}%</td>
+        <td>${bt.avgTime}s</td>
+        <td>${trendArrow || '—'}</td>
+      </tr>`;
+    }
+
+    // Records
+    const bests = StatsEngine.getPersonalBests();
+    let bestCat = null, worstCat = null, bestAcc = -1, worstAcc = 2;
+    for (const [type, bt] of Object.entries(s.byType)) {
+      if (bt.accuracy > bestAcc) { bestAcc = bt.accuracy; bestCat = type; }
+      if (bt.accuracy < worstAcc) { worstAcc = bt.accuracy; worstCat = type; }
+    }
+    document.getElementById('summary-records').innerHTML = `
+      ${bestCat ? `Best: <span style="color:var(--green)">${TYPE_LABELS[bestCat]}</span> (${(bestAcc * 100).toFixed(0)}%)` : ''}
+      ${worstCat && worstCat !== bestCat ? ` &middot; Worst: <span style="color:var(--red)">${TYPE_LABELS[worstCat]}</span> (${(worstAcc * 100).toFixed(0)}%)` : ''}
+      &middot; Fastest correct: ${fastest.toFixed(1)}s
+    `;
+
+    // Sparklines
+    const sparkDiv = document.getElementById('summary-sparklines');
+    sparkDiv.innerHTML = '';
+    for (const type of TYPES) {
+      const accs = StatsEngine.getRecentAccuraciesByType(type, 7);
+      if (accs.length < 2) continue;
+      const sparkline = this.renderSparkline(accs);
+      sparkDiv.innerHTML += `<div style="margin-bottom:8px;font-size:12px;color:var(--muted)">
+        ${TYPE_LABELS[type]} <span class="sparkline">${sparkline}</span>
+      </div>`;
+    }
+
+    // Build review list
+    const reviewList = document.getElementById('review-list');
+    reviewList.classList.remove('open');
+    document.querySelector('.review-toggle').textContent = 'REVIEW ALL QUESTIONS';
+    reviewList.innerHTML = '';
+    const ratingColors = { EXACT: 'var(--green)', CLOSE: 'var(--close)', OFF: 'var(--off)', MISS: 'var(--red)' };
+    for (let i = 0; i < session.questions.length; i++) {
+      const q = session.questions[i];
+      const correctStr = q.correctAnswer !== undefined ? q.correctAnswer.toFixed(2) : '—';
+      const yourStr = q.skipped ? 'SKIPPED' : (q.userAnswer !== null ? q.userAnswer.toFixed(2) : '—');
+      reviewList.innerHTML += `<div class="review-item">
+        <div class="review-q">${i + 1}. ${q.question}</div>
+        <div class="review-meta">
+          <span style="color:${ratingColors[q.rating]}">${q.rating}</span>
+          &middot; You: <strong>${yourStr}</strong>
+          &middot; Correct: <strong style="color:var(--green)">${correctStr}</strong>
+          &middot; ${q.timeTaken}s
+          &middot; ${TYPE_LABELS[q.type]}
+        </div>
+      </div>`;
+    }
+  },
+
+  toggleReview() {
+    const list = document.getElementById('review-list');
+    const btn = document.querySelector('.review-toggle');
+    list.classList.toggle('open');
+    btn.textContent = list.classList.contains('open') ? 'HIDE QUESTIONS' : 'REVIEW ALL QUESTIONS';
+  },
+
+  renderSparkline(values) {
+    if (values.length === 0) return '';
+    const blocks = [' ', '▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const range = max - min || 1;
+    return values.map(v => {
+      const idx = Math.round(((v - min) / range) * (blocks.length - 1));
+      return blocks[idx];
+    }).join('');
+  },
+
+  updateDashboard() {
+    const data = StatsEngine.load();
+    const totalSessions = data.sessions.length;
+    const totalQuestions = data.sessions.reduce((s, sess) => s + sess.totalQuestions, 0);
+    const streak = StatsEngine.getStreak();
+
+    document.getElementById('dash-overview').innerHTML = `
+      <div class="stat-box"><div class="label">SESSIONS</div><div class="value">${totalSessions}</div></div>
+      <div class="stat-box"><div class="label">QUESTIONS</div><div class="value">${totalQuestions}</div></div>
+      <div class="stat-box"><div class="label">DAY STREAK</div><div class="value" style="color:var(--green)">${streak}</div></div>
+    `;
+
+    // Trend canvas
+    const accs = StatsEngine.getRecentAccuracies(30);
+    this.drawTrendLine('trend-canvas', accs);
+
+    // Per-category table
+    const allTime = StatsEngine.getAllTimeByType();
+    const tbody = document.querySelector('#dash-categories tbody');
+    tbody.innerHTML = '';
+    for (const type of TYPES) {
+      const st = allTime[type];
+      const diff = QuestionGenerator.difficulty[type];
+      const recent = StatsEngine.getRecentAccuraciesByType(type, 5);
+      let trendArrow = '';
+      if (recent.length >= 2) {
+        const last = recent[recent.length - 1];
+        const prev = recent[recent.length - 2];
+        const d = last - prev;
+        trendArrow = d > 0.05 ? '<span style="color:var(--green)">&#8593;</span>' :
+                     d < -0.05 ? '<span style="color:var(--red)">&#8595;</span>' :
+                     '<span style="color:var(--muted)">&#8594;</span>';
+      }
+      tbody.innerHTML += `<tr>
+        <td>${TYPE_LABELS[type]}</td>
+        <td style="color:${st.accuracy >= 0.7 ? 'var(--green)' : st.accuracy >= 0.5 ? 'var(--off)' : 'var(--red)'}">${(st.accuracy * 100).toFixed(0)}%</td>
+        <td>${st.avgTime}s</td>
+        <td>${diff}</td>
+        <td>${trendArrow || '—'}</td>
+      </tr>`;
+    }
+
+    // Personal bests
+    const bests = StatsEngine.getPersonalBests();
+    const recordsDiv = document.getElementById('dash-records');
+    recordsDiv.innerHTML = '';
+    for (const type of TYPES) {
+      const b = bests[type];
+      recordsDiv.innerHTML += `<div class="stat-box">
+        <div class="label">${TYPE_LABELS[type]}</div>
+        <div class="value" style="font-size:16px">${b.fastestCorrect !== null ? b.fastestCorrect + 's' : '—'}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:4px">best time &middot; ${b.longestStreak} streak</div>
+      </div>`;
+    }
+  },
+
+  drawTrendLine(canvasId, values) {
+    const canvas = document.getElementById(canvasId);
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const w = rect.width;
+    const h = rect.height;
+
+    ctx.clearRect(0, 0, w, h);
+    if (values.length < 2) {
+      ctx.fillStyle = '#888888';
+      ctx.font = '12px JetBrains Mono';
+      ctx.textAlign = 'center';
+      ctx.fillText('Not enough data', w / 2, h / 2);
+      return;
+    }
+
+    const pad = 20;
+    const min = Math.min(...values) - 0.05;
+    const max = Math.max(...values) + 0.05;
+    const range = max - min || 1;
+
+    // Grid lines
+    ctx.strokeStyle = '#222222';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const y = pad + (h - 2 * pad) * (i / 4);
+      ctx.beginPath();
+      ctx.moveTo(pad, y);
+      ctx.lineTo(w - pad, y);
+      ctx.stroke();
+    }
+
+    // Data line
+    ctx.strokeStyle = '#00ff88';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    values.forEach((v, i) => {
+      const x = pad + (i / (values.length - 1)) * (w - 2 * pad);
+      const y = h - pad - ((v - min) / range) * (h - 2 * pad);
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+
+    // Dots
+    ctx.fillStyle = '#00ff88';
+    values.forEach((v, i) => {
+      const x = pad + (i / (values.length - 1)) * (w - 2 * pad);
+      const y = h - pad - ((v - min) / range) * (h - 2 * pad);
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+};
+
+// ============================================================
+// EVENT LISTENERS
+// ============================================================
+document.getElementById('answer-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    SessionManager.submit();
+  }
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    SessionManager.skip();
+  }
+});
+
+// Global keyboard shortcuts
+document.addEventListener('keydown', (e) => {
+  const homeActive = document.getElementById('screen-home').classList.contains('active');
+  const sessionActive = document.getElementById('screen-session').classList.contains('active');
+  if (homeActive) {
+    if (e.key === '1') SessionManager.start(10);
+    else if (e.key === '2') SessionManager.start(20);
+    else if (e.key === '3') SessionManager.start(30);
+    else if (e.key === 'd' || e.key === 'D') UI.showScreen('dashboard');
+  }
+  // Q to kill session — only when input is not focused (so Q doesn't interfere with typing)
+  if (sessionActive && (e.key === 'q' || e.key === 'Q') && document.activeElement !== document.getElementById('answer-input')) {
+    SessionManager.kill();
+  }
+});
+
+// Prevent Tab from leaving input during session
+document.getElementById('answer-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') e.preventDefault();
+});
+
+// On mobile, scroll input into view when keyboard opens
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => {
+    const input = document.getElementById('answer-input');
+    if (document.activeElement === input) {
+      setTimeout(() => input.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50);
+    }
+  });
+}
+
+// Redraw canvas on orientation change / resize (debounced)
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (document.getElementById('screen-dashboard').classList.contains('active')) {
+      const accs = StatsEngine.getRecentAccuracies(30);
+      UI.drawTrendLine('trend-canvas', accs);
+    }
+  }, 200);
+});
+
+// ============================================================
+// INIT
+// ============================================================
+QuestionGenerator.loadDifficulty();
+UI.updateHome();
+</script>
+</body>
+</html>
