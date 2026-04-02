@@ -405,6 +405,7 @@ canvas.trend-canvas {
         <label>FOCUS</label>
         <select class="mode-select" id="focus-select">
           <option value="mixed">MIXED (ALL TYPES)</option>
+          <option value="expected_value">EXPECTED VALUE</option>
           <option value="pct_change">PCT CHANGE</option>
           <option value="pnl">P&L CALC</option>
           <option value="product_compare">PRODUCT CMP</option>
@@ -533,8 +534,9 @@ canvas.trend-canvas {
 // ============================================================
 // DATA & CONSTANTS
 // ============================================================
-const TYPES = ['pct_change', 'pnl', 'product_compare', 'weighted_avg', 'order_of_magnitude', 'quick_divide', 'spread_bps'];
+const TYPES = ['expected_value', 'pct_change', 'pnl', 'product_compare', 'weighted_avg', 'order_of_magnitude', 'quick_divide', 'spread_bps'];
 const TYPE_LABELS = {
+  expected_value: 'EXPECTED VALUE',
   pct_change: 'PCT CHANGE',
   pnl: 'P&L CALC',
   product_compare: 'PRODUCT CMP',
@@ -544,6 +546,7 @@ const TYPE_LABELS = {
   spread_bps: 'SPREAD / BPS'
 };
 const TOLERANCE = {
+  expected_value: 0.02,
   pct_change: 0.025,
   pnl: 0.02,
   weighted_avg: 0.02,
@@ -575,7 +578,7 @@ function roundDp(n, dp = 2) {
 // QUESTION GENERATOR
 // ============================================================
 const QuestionGenerator = {
-  difficulty: { pct_change: 'MID', pnl: 'MID', product_compare: 'MID', weighted_avg: 'MID', order_of_magnitude: 'MID', quick_divide: 'MID', spread_bps: 'MID' },
+  difficulty: { expected_value: 'MID', pct_change: 'MID', pnl: 'MID', product_compare: 'MID', weighted_avg: 'MID', order_of_magnitude: 'MID', quick_divide: 'MID', spread_bps: 'MID' },
 
   loadDifficulty() {
     const data = StatsEngine.load();
@@ -603,6 +606,7 @@ const QuestionGenerator = {
   generate(type) {
     const diff = this.difficulty[type];
     switch (type) {
+      case 'expected_value': return this.genExpectedValue(diff);
       case 'pct_change': return this.genPctChange(diff);
       case 'pnl': return this.genPnL(diff);
       case 'product_compare': return this.genProductCompare(diff);
@@ -611,6 +615,49 @@ const QuestionGenerator = {
       case 'quick_divide': return this.genQuickDivide(diff);
       case 'spread_bps': return this.genSpreadBps(diff);
     }
+  },
+
+  genExpectedValue(diff) {
+    // HARD or 30% of MID: 3 outcomes
+    if (diff === 'HARD' || (diff === 'MID' && Math.random() < 0.3)) {
+      const p1 = pick([40, 45, 50, 55, 60, 65, 70, 75, 80]);
+      const maxP2 = Math.min(30, 95 - p1);
+      const p2 = pick([5, 10, 15, 20, 25].filter(p => p <= maxP2));
+      const p3 = 100 - p1 - p2;
+      const v1 = rand(20, 300);
+      const v2 = rand(50, 500);
+      const v3 = Math.random() < 0.5 ? 0 : rand(10, 80);
+      const ev = roundDp(p1 / 100 * v1 + p2 / 100 * v2 + p3 / 100 * v3);
+      const parts = [`<strong>${p1}%</strong> for <strong>${v1}€</strong>`,
+                      `<strong>${p2}%</strong> for <strong>${v2}€</strong>`,
+                      `<strong>${p3}%</strong> for <strong>${v3}€</strong>`];
+      return {
+        type: 'expected_value',
+        text: `${parts.join(', ')}. EV?`,
+        correctAnswer: ev,
+        tolerance: TOLERANCE.expected_value,
+        isComparison: false,
+        difficulty: diff
+      };
+    }
+    // EASY: 2 outcomes, second is always 0
+    // MID: 2 outcomes, second can be non-zero
+    const p1 = pick(diff === 'EASY' ? [50, 60, 70, 80] : [25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80]);
+    const p2 = 100 - p1;
+    const v1 = diff === 'EASY' ? pick([50, 80, 100, 120, 150, 200, 250, 300]) : rand(20, 400);
+    const v2 = diff === 'EASY' ? 0 : (Math.random() < 0.4 ? 0 : rand(10, 100));
+    const ev = roundDp(p1 / 100 * v1 + p2 / 100 * v2);
+    const text = v2 === 0
+      ? `<strong>${p1}%</strong> chance of <strong>${v1}€</strong>, <strong>${p2}%</strong> chance of <strong>0€</strong>. EV?`
+      : `<strong>${p1}%</strong> for <strong>${v1}€</strong>, <strong>${p2}%</strong> for <strong>${v2}€</strong>. EV?`;
+    return {
+      type: 'expected_value',
+      text,
+      correctAnswer: ev,
+      tolerance: TOLERANCE.expected_value,
+      isComparison: false,
+      difficulty: diff
+    };
   },
 
   genPctChange(diff) {
@@ -756,7 +803,7 @@ const QuestionGenerator = {
   },
 
   genOrderOfMagnitude(diff) {
-    const variant = pick(['position_size', 'market_cap', 'portfolio_weight']);
+    const variant = pick(['position_size', 'portfolio_weight']);
     switch (variant) {
       case 'position_size': {
         const portSet = diff === 'EASY' ? [100000, 200000] : [50000, 75000, 100000, 150000, 200000];
@@ -767,19 +814,6 @@ const QuestionGenerator = {
         return {
           type: 'order_of_magnitude',
           text: `Portfolio is <strong>$${portfolio.toLocaleString()}</strong>. Target position is <strong>${pct}%</strong> of portfolio. Position size in $?`,
-          correctAnswer,
-          tolerance: TOLERANCE.order_of_magnitude,
-          isComparison: false,
-          difficulty: diff
-        };
-      }
-      case 'market_cap': {
-        const shares = rand(50, 500);
-        const price = diff === 'EASY' ? rand(10, 100) : rand(10, 200);
-        const correctAnswer = roundDp((shares * price) / 1000, 2);
-        return {
-          type: 'order_of_magnitude',
-          text: `Company has <strong>${shares}M</strong> shares outstanding at <strong>$${price}</strong> per share. Market cap in $B?`,
           correctAnswer,
           tolerance: TOLERANCE.order_of_magnitude,
           isComparison: false,
@@ -873,7 +907,7 @@ const QuestionGenerator = {
   // ---- SPREAD / BPS ----
   // Bid-ask spreads, basis point calculations — core market microstructure math
   genSpreadBps(diff) {
-    const variant = pick(diff === 'EASY' ? ['bps_dollar', 'spread_cents'] : ['bps_dollar', 'spread_cents', 'spread_bps', 'bps_to_pct']);
+    const variant = pick(['bps_dollar', 'spread_cents']);
     switch (variant) {
       case 'bps_dollar': {
         // "What is X bps on $Y?"  (1 bp = 0.01%)
@@ -898,36 +932,6 @@ const QuestionGenerator = {
         return {
           type: 'spread_bps',
           text: `Bid <strong>$${bid.toFixed(2)}</strong>, Ask <strong>$${ask.toFixed(2)}</strong>. Spread in cents?`,
-          correctAnswer,
-          tolerance: TOLERANCE.spread_bps,
-          isComparison: false,
-          difficulty: diff
-        };
-      }
-      case 'spread_bps': {
-        // "Bid $X, Ask $Y. Spread in bps?"
-        const mid = randFloat(30, 250);
-        const spreadPct = pick([0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.5]);
-        const halfSpread = roundDp(mid * spreadPct / 200, 2);
-        const bid = roundDp(mid - halfSpread);
-        const ask = roundDp(mid + halfSpread);
-        const correctAnswer = roundDp(((ask - bid) / mid) * 10000);
-        return {
-          type: 'spread_bps',
-          text: `Bid <strong>$${bid.toFixed(2)}</strong>, Ask <strong>$${ask.toFixed(2)}</strong>. Spread in bps? (use midpoint)`,
-          correctAnswer,
-          tolerance: TOLERANCE.spread_bps,
-          isComparison: false,
-          difficulty: diff
-        };
-      }
-      case 'bps_to_pct': {
-        // "Convert X bps to %"
-        const bps = pick([1, 5, 10, 15, 25, 30, 50, 75, 100, 125, 150, 200, 250, 350, 500]);
-        const correctAnswer = roundDp(bps / 100);
-        return {
-          type: 'spread_bps',
-          text: `Convert <strong>${bps} bps</strong> to percent.`,
           correctAnswer,
           tolerance: TOLERANCE.spread_bps,
           isComparison: false,
