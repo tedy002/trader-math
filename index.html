@@ -413,6 +413,7 @@ canvas.trend-canvas {
           <option value="order_of_magnitude">ORDER OF MAG</option>
           <option value="quick_divide">QUICK DIVIDE</option>
           <option value="spread_bps">SPREAD / BPS</option>
+          <option value="sum_five">SUM FIVE (5×2-DIGIT)</option>
         </select>
       </div>
       <div class="mode-row">
@@ -534,7 +535,7 @@ canvas.trend-canvas {
 // ============================================================
 // DATA & CONSTANTS
 // ============================================================
-const TYPES = ['expected_value', 'pct_change', 'pnl', 'product_compare', 'weighted_avg', 'order_of_magnitude', 'quick_divide', 'spread_bps'];
+const TYPES = ['expected_value', 'pct_change', 'pnl', 'product_compare', 'weighted_avg', 'order_of_magnitude', 'quick_divide', 'spread_bps', 'sum_five'];
 const TYPE_LABELS = {
   expected_value: 'EXPECTED VALUE',
   pct_change: 'PCT CHANGE',
@@ -543,7 +544,8 @@ const TYPE_LABELS = {
   weighted_avg: 'WEIGHTED AVG',
   order_of_magnitude: 'ORDER OF MAG',
   quick_divide: 'QUICK DIVIDE',
-  spread_bps: 'SPREAD / BPS'
+  spread_bps: 'SPREAD / BPS',
+  sum_five: 'SUM FIVE'
 };
 const TOLERANCE = {
   expected_value: 0.02,
@@ -553,7 +555,8 @@ const TOLERANCE = {
   product_compare: 0.02,
   order_of_magnitude: 0.05,
   quick_divide: 0.02,
-  spread_bps: 0.03
+  spread_bps: 0.03,
+  sum_five: 0
 };
 
 const STORAGE_KEY = 'trader_math_data';
@@ -578,7 +581,7 @@ function roundDp(n, dp = 2) {
 // QUESTION GENERATOR
 // ============================================================
 const QuestionGenerator = {
-  difficulty: { expected_value: 'MID', pct_change: 'MID', pnl: 'MID', product_compare: 'MID', weighted_avg: 'MID', order_of_magnitude: 'MID', quick_divide: 'MID', spread_bps: 'MID' },
+  difficulty: { expected_value: 'MID', pct_change: 'MID', pnl: 'MID', product_compare: 'MID', weighted_avg: 'MID', order_of_magnitude: 'MID', quick_divide: 'MID', spread_bps: 'MID', sum_five: 'MID' },
 
   loadDifficulty() {
     const data = StatsEngine.load();
@@ -614,6 +617,7 @@ const QuestionGenerator = {
       case 'order_of_magnitude': return this.genOrderOfMagnitude(diff);
       case 'quick_divide': return this.genQuickDivide(diff);
       case 'spread_bps': return this.genSpreadBps(diff);
+      case 'sum_five': return this.genSumFive(diff);
     }
   },
 
@@ -939,6 +943,19 @@ const QuestionGenerator = {
         };
       }
     }
+  },
+
+  genSumFive() {
+    const nums = Array.from({ length: 5 }, () => rand(10, 99));
+    const correctAnswer = nums.reduce((s, n) => s + n, 0);
+    return {
+      type: 'sum_five',
+      text: nums.map(n => `<strong>${n}</strong>`).join(' + ') + ' = ?',
+      correctAnswer,
+      tolerance: 0,
+      isComparison: false,
+      difficulty: 'MID'
+    };
   }
 };
 
