@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0a0a0a"/>
+  <text x="256" y="220" text-anchor="middle" font-family="monospace" font-weight="bold" font-size="180" fill="#00ff88" letter-spacing="8">TM</text>
+  <line x1="96" y1="280" x2="416" y2="280" stroke="#00ff88" stroke-width="3" opacity="0.4"/>
+  <text x="256" y="360" text-anchor="middle" font-family="monospace" font-size="52" fill="#888888" letter-spacing="4">MATH</text>
+</svg>
