@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { head } from '@vercel/blob';
 import bcrypt from 'bcryptjs';
 import { isAllowedEmail, createToken } from '@/lib/auth';
 
@@ -14,17 +13,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Email not authorized' }, { status: 403 });
   }
 
-  let hashBlob;
-  try {
-    hashBlob = await head('password-hash.txt');
-  } catch {
-    return NextResponse.json({ error: 'No password set. Use setup first.' }, { status: 400 });
+  const hash = process.env.PASSWORD_HASH;
+  if (!hash) {
+    return NextResponse.json({ error: 'No password configured' }, { status: 500 });
   }
 
-  const hashResponse = await fetch(hashBlob.url);
-  const hash = await hashResponse.text();
   const valid = await bcrypt.compare(password, hash);
-
   if (!valid) {
     return NextResponse.json({ error: 'Wrong password' }, { status: 401 });
   }
