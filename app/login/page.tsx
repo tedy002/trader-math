@@ -1,42 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isSetup, setIsSetup] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    fetch('/api/auth/check')
-      .then(r => r.json())
-      .then(d => setIsSetup(!d.hasPassword))
-      .catch(() => setIsSetup(false));
-  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
-
-    if (isSetup && password !== confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (isSetup && password.length < 6) {
-      setError('Password must be at least 6 characters');
-      return;
-    }
-
     setLoading(true);
-    const endpoint = isSetup ? '/api/auth/setup' : '/api/auth/login';
 
-    const res = await fetch(endpoint, {
+    const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email, password }),
@@ -52,22 +31,11 @@ export default function LoginPage() {
     }
   }
 
-  if (isSetup === null) {
-    return (
-      <div style={styles.container}>
-        <div style={styles.card}>
-          <div style={styles.logo}>TRADER MATH</div>
-          <div style={styles.subtitle}>LOADING...</div>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div style={styles.container}>
       <div style={styles.card}>
         <div style={styles.logo}>TRADER MATH</div>
-        <div style={styles.subtitle}>{isSetup ? 'SET PASSWORD' : 'LOGIN'}</div>
+        <div style={styles.subtitle}>LOGIN</div>
 
         <form onSubmit={handleSubmit} style={styles.form}>
           <input
@@ -81,32 +49,18 @@ export default function LoginPage() {
           />
           <input
             type="password"
-            placeholder={isSetup ? 'New password' : 'Password'}
+            placeholder="Password"
             value={password}
             onChange={e => setPassword(e.target.value)}
             style={styles.input}
             required
-            autoComplete={isSetup ? 'new-password' : 'current-password'}
+            autoComplete="current-password"
           />
-
-          {isSetup && (
-            <input
-              type="password"
-              placeholder="Confirm password"
-              value={confirmPassword}
-              onChange={e => setConfirmPassword(e.target.value)}
-              style={styles.input}
-              required
-              autoComplete="new-password"
-            />
-          )}
 
           {error && <div style={styles.error}>{error}</div>}
 
           <button type="submit" style={styles.button} disabled={loading}>
-            {loading
-              ? (isSetup ? 'SETTING UP...' : 'LOGGING IN...')
-              : (isSetup ? 'SET PASSWORD' : 'LOGIN')}
+            {loading ? 'LOGGING IN...' : 'LOGIN'}
           </button>
         </form>
       </div>

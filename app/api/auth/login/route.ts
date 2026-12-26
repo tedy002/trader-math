@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { isAllowedEmail, createToken } from '@/lib/auth';
-import { getPasswordHash } from '@/lib/edge-config';
 
 export async function POST(request: Request) {
   const { email, password } = await request.json();
@@ -14,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Email not authorized' }, { status: 403 });
   }
 
-  const hash = process.env.PASSWORD_HASH || await getPasswordHash();
+  const hash = process.env.PASSWORD_HASH;
   if (!hash) {
     return NextResponse.json({ error: 'No password configured' }, { status: 500 });
   }
