@@ -283,6 +283,24 @@ canvas.trend-canvas {
 .input-row { display: flex; gap: 8px; align-items: center; }
 .input-row .input-field { flex: 1; }
 
+.submit-btn {
+  background: var(--green);
+  border: none;
+  color: var(--bg);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 16px;
+  font-weight: 700;
+  width: 64px;
+  height: 48px;
+  border-radius: 2px;
+  cursor: pointer;
+  flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-appearance: none;
+  letter-spacing: 1px;
+}
+.submit-btn:active { opacity: 0.8; }
+
 /* Skip button */
 .skip-btn {
   background: none;
@@ -456,12 +474,15 @@ canvas.trend-canvas {
       <div class="question-text" id="question-text"></div>
     </div>
     <div class="answer-input-area" id="input-area">
-      <div class="input-row">
-        <button class="sign-toggle" id="sign-toggle" onclick="SessionManager.toggleSign()" title="Toggle negative">+</button>
-        <input type="text" class="input-field" id="answer-input" inputmode="decimal" autocomplete="off" autofocus>
-      </div>
+      <form id="answer-form" onsubmit="event.preventDefault();SessionManager.submit();" autocomplete="off">
+        <div class="input-row">
+          <button type="button" class="sign-toggle" id="sign-toggle" onclick="SessionManager.toggleSign()" title="Toggle negative">+</button>
+          <input type="text" class="input-field" id="answer-input" inputmode="decimal" autocomplete="off" autofocus>
+          <button type="submit" class="submit-btn" title="Submit">GO</button>
+        </div>
+      </form>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
-        <div class="input-hint">press <kbd style="border:1px solid var(--border);padding:1px 4px;border-radius:2px">Enter</kbd> to submit</div>
+        <div class="input-hint"></div>
         <button class="skip-btn" onclick="SessionManager.skip()" title="Skip (Esc)">SKIP</button>
       </div>
     </div>
